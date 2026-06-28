@@ -1,37 +1,35 @@
-# Cargo Copter [![CI](https://img.shields.io/github/actions/workflow/status/imazen/cargo-copter/ci.yml?style=flat-square)](https://github.com/imazen/cargo-copter/actions/workflows/ci.yml) [![crates.io](https://img.shields.io/crates/v/cargo-copter?style=flat-square)](https://crates.io/crates/cargo-copter) [![lib.rs](https://img.shields.io/badge/lib.rs-cargo--copter-blue?style=flat-square)](https://lib.rs/crates/cargo-copter) [![docs.rs](https://img.shields.io/docsrs/cargo-copter?style=flat-square)](https://docs.rs/cargo-copter) [![License](https://img.shields.io/crates/l/cargo-copter?style=flat-square)](https://github.com/imazen/cargo-copter#license)
+# cargo-copter [![CI](https://img.shields.io/github/actions/workflow/status/imazen/cargo-copter/ci.yml?style=flat-square&label=CI)](https://github.com/imazen/cargo-copter/actions/workflows/ci.yml) [![crates.io](https://img.shields.io/crates/v/cargo-copter?style=flat-square)](https://crates.io/crates/cargo-copter) [![license](https://img.shields.io/crates/l/cargo-copter?style=flat-square)](#license)
 
-**Test the downstream impact of Rust crate changes before publishing. Locate regressions and API breakages.**
+**Test the downstream impact of a Rust crate change before you publish it** — catch regressions and API breakages in the crates that depend on yours.
 
-Test `any versions of your crate and/or a local WIP version` X `any versions of any specified dependents` (defaults to the top 5 most-downloaded dependents).
+cargo-copter cross-tests **any versions of your crate (or your uncommitted local WIP)** against **any versions of any dependents** (default: the top 5 by download count). For each (version × dependent) pair it runs install → check → test and tells you whether *your* change broke them, or whether they were already broken before you touched anything.
 
-Let natural version resolution take place `--test-versions "0.8.50 0.8.51"` (to simulate publishing to crates.io)<br/>
-OR use `--force-versions "0.8.52 0.8.53"` to simulate them upgrading to a new version of your crate with an edit of their cargo.toml.
+- Simulate publishing to crates.io with natural version resolution: `--test-versions "0.8.50 0.8.51"`.
+- Simulate a downstream upgrade (a hand-edit to their `Cargo.toml`) with `--force-versions "0.8.52 0.8.53"`.
 
-**⚠️ Security**: Executes arbitrary code from crates.io. Always run in sandboxed environments. Try our --docker flag on WSL/linux for basic sandboxing, but YMMV since it's a bit hacky with a shell script.
+> **⚠️ Security:** cargo-copter executes arbitrary code from crates.io (build scripts, tests). Run it in a sandbox. The `--docker` flag adds basic isolation on Linux/WSL via a small wrapper script — convenient, but not a hardened boundary, so YMMV.
 
-Why did you name it cargo-copter? *To make it absolutely **impossible** to find via google.*
+Why "cargo-copter"? *To make it absolutely **impossible** to find via Google.*
 
-## Install
+## Quick start
 
 ```bash
-cargo binstall cargo-copter
-
-# Or install from source
-cargo install cargo-copter
+cargo binstall cargo-copter   # prebuilt binary
+# or
+cargo install cargo-copter    # build from source
 ```
 
-## Invocation
-
-Invoke the binary directly as **`cargo-copter`**:
+Run it from your crate's directory, invoking the binary as **`cargo-copter`** (with the hyphen):
 
 ```bash
 cd my-crate
 cargo-copter --top-dependents 2
 ```
 
-> **Note:** invoke `cargo-copter` (with the hyphen), not `cargo copter` (space). The
-> `cargo <subcommand>` dispatch form is not wired up in this release, so `cargo copter ...`
-> fails with `unexpected argument 'copter' found`. Use `cargo-copter ...` directly.
+> **Note:** invoke `cargo-copter` (hyphen), not `cargo copter` (space). The
+> `cargo <subcommand>` dispatch form is not wired up in this release, so
+> `cargo copter ...` fails with `unexpected argument 'copter' found`. Use
+> `cargo-copter ...` directly.
 
 ## Test your local work-in-progress version
 
@@ -69,7 +67,7 @@ cargo-copter --path . --dependent-dir ~/work/ ~/work/zen/
 cargo-copter --path . --dependent-glob "~/work/*/Cargo.toml"
 ```
 
-## Example Output
+## Example output
 
 ```
 Testing 2 reverse dependencies of rgb
@@ -116,14 +114,6 @@ Detailed failure logs: copter-report/failures.log
    cd .copter/staging/rgb-0.8.91 && cargo public-api diff 0.8.50  # compare local against crates.io
 ```
 
-## Installation from source
-
-```bash
-# From source
-git clone https://github.com/imazen/cargo-copter
-cd cargo-copter && cargo install
-```
-
 ## Docker
 
 ```bash
@@ -135,7 +125,7 @@ docker run --rm -v $(pwd):/workspace ghcr.io/imazen/cargo-copter:latest \
   --path /workspace --top-dependents 5
 ```
 
-## Common Usage
+## Common usage
 
 ```bash
 # Test top dependents
@@ -147,16 +137,16 @@ cargo-copter --dependents image serde tokio
 # Test specific dependent versions
 cargo-copter --dependents image:0.25.8 serde:1.0.200
 
-# Test multiple versions (includes baseline automatically)
+# Test multiple versions of your crate (baseline is included automatically)
 cargo-copter --test-versions "0.8.50 0.8.51"
 
 # Force incompatible versions (bypasses semver)
 cargo-copter --force-versions "0.9.0 1.0.0-rc.1"
 
-# Test published crate without local source
+# Test a published crate without local source
 cargo-copter --crate rgb --force-versions "0.8.51"
 
-# Clean cache and retest
+# Clean the cache and retest
 cargo-copter --clean --top-dependents 5
 
 # Test local unpublished dependents (works without crates.io)
@@ -172,53 +162,57 @@ cargo-copter --path . --dependent-glob "~/work/*/Cargo.toml"
 cargo-copter --top-dependents 5 --top-versions 50
 ```
 
-## CLI Options
+## CLI options
 
 ```
--p, --path <PATH>              Path to crate (directory or Cargo.toml)
--c, --crate <NAME>             Test published crate by name
-    --top-dependents <N>       Test top N by downloads [default: 5]
-    --top-versions <Q>         Budget for extra version slots across dependents
-    --dependents <CRATE[:VER]> Test specific crates (space-separated)
+-p, --path <PATH>              Path to the crate under test (directory or Cargo.toml)
+-c, --crate <NAME>             Test a published crate by name (no local source needed)
+    --top-dependents <N>       Test the top N dependents by download count [default: 5]
+    --top-versions <Q>         Budget of extra dependent-version slots, ranked by downloads
+    --dependents <CRATE[:VER]> Test specific crates from crates.io (space-separated)
     --dependent-paths <PATH>   Test local crate paths (works with unpublished crates)
     --dependent-glob <GLOB>    Discover local dependents via glob patterns
-    --dependent-dir <DIR>      Discover local dependents in directories (1 level deep)
-    --test-versions <VER>...   Test multiple versions
-    --force-versions <VER>...  Force versions (bypass semver)
-    --staging-dir <PATH>       Cache directory [default: ~/.cache/cargo-copter/staging]
+    --dependent-dir <DIR>      Discover local dependents in directories (one level deep)
+    --test-versions <VER>...   Test multiple versions in semver-respecting patch mode
+    --force-versions <VER>...  Force versions, bypassing semver
+    --skip-normal-testing      Skip the auto-added patch-mode test for forced versions
     --only-fetch               Only fetch dependencies (skip check and test)
     --only-check               Only fetch and check (skip tests)
-    --clean                    Clean cache before testing
-    --error-lines <N>          Error lines to show [default: 10]
-    --simple                   Verbal output format (good for AI parsing)
-    --skip-normal-testing      Skip auto-patch mode for forced versions
-    --json                     JSON output
+    --clean                    Clean the staging cache before running
+    --staging-dir <PATH>       Staging/cache directory [default: ~/.cache/cargo-copter/staging]
+    --error-lines <N>          Number of error lines to show per failure [default: 10]
+    --output-html <PATH>       HTML report output path [default: copter-report.html]
+    --json                     Emit results as JSON
+    --simple                   Verbal output format (good for AI parsing / large dep counts)
+    --docker                   Run inside a Docker container for isolation (Linux/WSL)
+    --console-width <COLS>     Override the detected console width
 ```
 
-## How It Works
+## How it works
 
-1. **Baseline test**: Tests each dependent with currently published version
-2. **Offered version tests**: Tests with specified versions (--test-versions, --force-versions, or local WIP)
-3. **Three-step ICT**: Install (fetch) → Check → Test (stops early on failure)
+1. **Baseline test**: tests each dependent against the currently published version of your crate.
+2. **Offered-version tests**: tests against the versions you specify (`--test-versions`, `--force-versions`, or your local WIP).
+3. **Three-step ICT**: Install (fetch) → Check → Test, stopping early on the first failure.
 4. **Classification**:
-   - ✓ **passed**: Baseline and offered both passed
-   - ✗ **regressed**: Baseline passed, offered failed
-   - ✗ **broken**: Baseline check/fetch failed (not your problem)
-   - ⊘ **skipped**: Version offered but not used by cargo
-5. **End-of-run report** separates "your fault" from "not your problem", with baseline failures categorized by root cause (yanked deps, system libs, build.rs, nightly, version conflicts, platform-specific)
+   - ✓ **passed**: baseline and offered both passed
+   - ✗ **regressed**: baseline passed, offered failed — *your* change is implicated
+   - ✗ **broken**: baseline check/fetch already failed (not your problem)
+   - ⊘ **skipped**: a version was offered but cargo didn't actually resolve to it
+5. **Robust to inapplicable cells**: a reverse-dep with no resolvable published version (yanked, unpublished, or path-only) and a historical dependent version that predates the dependency on your crate are logged and **skipped** — they no longer abort the whole run.
+6. **End-of-run report** separates "your fault" from "not your problem", categorizing baseline failures by root cause (yanked deps, system libs, build.rs, nightly, version conflicts, platform-specific).
 
-## Version Testing Modes
+## Version testing modes
 
-### Patch Mode (default with --test-versions)
-- Uses `[patch.crates-io]` in Cargo.toml
+### Patch mode (default with `--test-versions`)
+- Uses `[patch.crates-io]` in `Cargo.toml`
 - Respects semver requirements
-- Cargo can ignore if version doesn't satisfy spec
+- Cargo can ignore an offered version if it doesn't satisfy the dependent's spec
 
-### Force Mode (--force-versions)
-- Directly modifies dependency in Cargo.toml
+### Force mode (`--force-versions`)
+- Directly rewrites the dependency in the dependent's `Cargo.toml`
 - Bypasses semver requirements
 - Always tests the exact version specified
-- Auto-adds patch mode test unless --skip-normal-testing
+- Auto-adds a normal patch-mode test too, unless `--skip-normal-testing`
 
 ### Transitive unification (automatic)
 When a forced version produces a "multiple versions of crate X" error — because a dependent
@@ -230,9 +224,16 @@ flag is required. Retried rows are tagged in the output:
 - `[!!]` = auto-patched (needed `[patch.crates-io]` to unify transitive versions)
 - `[!!!]` = deep conflict (still failed even after `[patch.crates-io]`; see the blocking deps)
 
-> The old `--patch-transitive` flag is **deprecated and hidden** — it is now a no-op, since
-> auto-retry handles transitive unification on its own. It is kept only for backwards
-> compatibility and prints a deprecation notice if you pass it.
+Unification also covers **workspace siblings of a local WIP**. When you test a `--path` crate
+that is a workspace member (e.g. `magetypes` path-depending on `archmage`) and a dependent
+also pulls in those siblings, cargo-copter emits `--config patch.crates-io.<sibling>.path=`
+at the build root for the base crate *and* every local path-dep sibling — unifying transitive
+copies that a member-level `[patch]` can't reach (cargo only honors `[patch]` in the workspace
+root). So a WIP member no longer collides with the crates.io copy a dependent resolves.
+
+> The old `--patch-transitive` flag is **deprecated and hidden** — it is now effectively a
+> no-op, since auto-retry handles transitive unification on its own. It is kept only for
+> backwards compatibility and prints a deprecation notice if you pass it.
 
 ## Caching
 
@@ -243,20 +244,24 @@ Cache location (platform-specific):
 
 Contains:
 - Unpacked sources
-- Build artifacts (target/)
-- 10x speedup on subsequent runs
+- Build artifacts (`target/`)
+- ~10x speedup on subsequent runs
 
-Downloaded .crate files: `~/.cache/cargo-copter/crate-cache/` (or platform equivalent)
+Downloaded `.crate` files live in `~/.cache/cargo-copter/crate-cache/` (or the platform equivalent).
 
 ## Reports
 
-All reports are saved to `./copter-report/`:
+All reports are written to `./copter-report/`:
 
-- **Markdown**: `report.md` - optimized for LLM analysis
-- **JSON**: `report.json` - structured data for CI/automation
-- **Failure logs**: `{dependent}-{version}_{base-version}.txt` - full compiler output for each failure
+- **Markdown**: `report.md` — optimized for LLM analysis
+- **JSON**: `report.json` — structured data for CI/automation
+- **Consolidated failures**: `failures.log`
+- **Per-failure logs**: `{dependent}-{version}_{base-version}.txt` — full compiler output for each failure
 
-Failure logs include the full path to the staged source code for easy navigation:
+An **HTML report** is also written to the `--output-html` path (default `copter-report.html`).
+
+Per-failure logs include the full path to the staged source code for easy navigation:
+
 ```
 # Failure Log: image 0.25.9 with base crate version 0.8.52
 # Generated: 2025-12-15 10:30:00
@@ -270,33 +275,37 @@ error[E0277]: the trait bound `Rgb<u8>: From<...>` is not satisfied
    ...
 ```
 
-The `copter-report/` directory is automatically added to `.gitignore` if one exists.
+The `copter-report/` directory is automatically appended to `.gitignore` if one exists.
 
-## Table Symbols
+## Table symbols
 
 **Offered column**:
-- `-` = Baseline row
-- `✓` = Test passed
-- `✗` = Test failed
-- `⊘` = Version skipped
-- `=` = Exact version match
-- `↑` = Upgraded to newer version
-- `≠` = Version mismatch
-- `[≠→!]` = Forced version
+- `-` = baseline row
+- `✓` = test passed
+- `✗` = test failed
+- `⊘` = version skipped
+- `=` = exact version match
+- `↑` = upgraded to a newer version
+- `≠` = version mismatch
+- `[≠→!]` = forced version
 
 **Resolved column**:
-- `📦` = Published from crates.io
-- `📁` = Local path
+- `📦` = published from crates.io
+- `📁` = local path
 
 **Result column**:
 - `✓✓✓` = Install + Check + Test passed
 - `✓✓✗` = Install + Check passed, Test failed
 - `✓✗-` = Install passed, Check failed, Test skipped
 
-## Development
+## Build from source
 
 ```bash
-# Build and test
+git clone https://github.com/imazen/cargo-copter
+cd cargo-copter
+cargo install --path .
+
+# Or build and test in place
 cargo build --release
 cargo test
 
@@ -304,93 +313,102 @@ cargo test
 RUST_LOG=debug ./target/release/cargo-copter --top-dependents 1
 ```
 
+## Links
+
+- GitHub: <https://github.com/imazen/cargo-copter>
+- Rust API Evolution RFC: <https://github.com/rust-lang/rfcs/blob/master/text/1105-api-evolution.md>
+- Inspired by [cargo-crusader](https://github.com/rust-lang/cargo-crusader)
+
+## AI
+
+This was made with Claude Code and around 300 prompts to keep it on track. It wasn't a net
+savings in time vs. writing it myself, but at least I could do it from my phone. You can
+probably tell that it needs a lot of refactoring and improved test coverage. However, this is
+the kind of tool that doesn't need to be perfect — it just needs to be good enough to be
+useful. It's not a library.
+
+## License
+
+cargo-copter is dual-licensed under either the [MIT license](https://opensource.org/licenses/MIT) or the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0), at your option.
+
 ## Image tech I maintain
 
 | | |
 |:--|:--|
-| State of the art codecs* | [zenjpeg] · [zenpng] · [zenwebp] · [zengif] · [zenavif] ([rav1d-safe] · [zenrav1e] · [zenavif-parse] · [zenavif-serialize]) · [zenjxl] ([jxl-encoder] · [zenjxl-decoder]) · [zentiff] · [zenbitmaps] · [heic] · [zenraw] · [zenpdf] · [ultrahdr] · [mozjpeg-rs] · [webpx] |
-| Compression | [zenflate] · [zenzop] |
-| Processing | [zenresize] · [zenfilters] · [zenquant] · [zenblend] |
-| Metrics | [zensim] · [fast-ssim2] · [butteraugli] · [resamplescope-rs] · [codec-eval] · [codec-corpus] |
-| Pixel types & color | [zenpixels] · [zenpixels-convert] · [linear-srgb] · [garb] |
-| Pipeline | [zenpipe] · [zencodec] · [zencodecs] · [zenlayout] · [zennode] |
-| ImageResizer | [ImageResizer] (C#) — 24M+ NuGet downloads across all packages |
-| [Imageflow][] | Image optimization engine (Rust) — [.NET][imageflow-dotnet] · [node][imageflow-node] · [go][imageflow-go] — 9M+ NuGet downloads across all packages |
-| [Imageflow Server][] | [The fast, safe image server](https://www.imazen.io/) (Rust+C#) — 552K+ NuGet downloads, deployed by Fortune 500s and major brands |
+| **Codecs** ¹ | [zenjpeg] · [zenpng] · [zenwebp] · [zengif] · [zenavif] · [zenjxl] · [zenbitmaps] · [heic] · [zentiff] · [zenpdf] · [zensvg] · [zenjp2] · [zenraw] · [ultrahdr] |
+| Codec internals | [zenjxl-decoder] · [jxl-encoder] · [zenrav1e] · [rav1d-safe] · [zenavif-parse] · [zenavif-serialize] |
+| Compression | [zenflate] · [zenzop] · [zenzstd] |
+| Processing | [zenresize] · [zenquant] · [zenblend] · [zenfilters] · [zensally] · [zentone] |
+| Pixels & color | [zenpixels] · [zenpixels-convert] · [linear-srgb] · [garb] |
+| Pipeline & framework | [zenpipe] · [zencodec] · [zencodecs] · [zenlayout] · [zennode] · [zenwasm] · [zentract] |
+| Metrics | [zensim] · [fast-ssim2] · [butteraugli] · [zenmetrics] · [resamplescope-rs] |
+| Pickers & ML | [zenanalyze] · [zenpredict] · [zenpicker] |
+| Products | [Imageflow] image engine ([.NET][imageflow-dotnet] · [Node][imageflow-node] · [Go][imageflow-go]) · [Imageflow Server] · [ImageResizer] (C#) |
 
-<sub>* as of 2026</sub>
+<sub>¹ pure-Rust, `#![forbid(unsafe_code)]` codecs, as of 2026</sub>
 
 ### General Rust awesomeness
 
-[archmage] · [magetypes] · [enough] · [whereat] · [zenbench] · **cargo-copter**
+[zenbench] · [archmage] · [magetypes] · [enough] · [whereat] · **cargo-copter**
 
-[And other projects](https://www.imazen.io/open-source) · [GitHub @imazen](https://github.com/imazen) · [GitHub @lilith](https://github.com/lilith) · [lib.rs/~lilith](https://lib.rs/~lilith) · [NuGet](https://www.nuget.org/profiles/imazen) (over 30 million downloads / 87 packages)
+[Open source](https://www.imazen.io/open-source) · [@imazen](https://github.com/imazen) · [@lilith](https://github.com/lilith) · [lib.rs/~lilith](https://lib.rs/~lilith)
 
-[zenjpeg]: https://crates.io/crates/zenjpeg
-[zenpng]: https://crates.io/crates/zenpng
-[zenwebp]: https://crates.io/crates/zenwebp
-[zengif]: https://crates.io/crates/zengif
-[zenavif]: https://crates.io/crates/zenavif
-[rav1d-safe]: https://crates.io/crates/rav1d-safe
-[zenrav1e]: https://crates.io/crates/zenrav1e
-[zenavif-parse]: https://crates.io/crates/zenavif-parse
-[zenavif-serialize]: https://crates.io/crates/zenavif-serialize
-[zenjxl]: https://crates.io/crates/zenjxl
-[jxl-encoder]: https://crates.io/crates/jxl-encoder
-[zenjxl-decoder]: https://crates.io/crates/zenjxl-decoder
-[zentiff]: https://crates.io/crates/zentiff
-[zenbitmaps]: https://crates.io/crates/zenbitmaps
-[heic]: https://crates.io/crates/heic
-[zenraw]: https://crates.io/crates/zenraw
-[zenpdf]: https://crates.io/crates/zenpdf
-[ultrahdr]: https://crates.io/crates/ultrahdr
-[mozjpeg-rs]: https://crates.io/crates/mozjpeg-rs
-[webpx]: https://crates.io/crates/webpx
-[zenflate]: https://crates.io/crates/zenflate
-[zenzop]: https://crates.io/crates/zenzop
-[zenresize]: https://crates.io/crates/zenresize
-[zenfilters]: https://crates.io/crates/zenfilters
-[zenquant]: https://crates.io/crates/zenquant
-[zenblend]: https://crates.io/crates/zenblend
-[zensim]: https://crates.io/crates/zensim
-[fast-ssim2]: https://crates.io/crates/fast-ssim2
-[butteraugli]: https://crates.io/crates/butteraugli
-[resamplescope-rs]: https://crates.io/crates/resamplescope-rs
-[codec-eval]: https://crates.io/crates/codec-eval
-[codec-corpus]: https://crates.io/crates/codec-corpus
-[zenpixels]: https://crates.io/crates/zenpixels
-[zenpixels-convert]: https://crates.io/crates/zenpixels-convert
-[linear-srgb]: https://crates.io/crates/linear-srgb
-[garb]: https://crates.io/crates/garb
-[zenpipe]: https://crates.io/crates/zenpipe
-[zencodec]: https://crates.io/crates/zencodec
-[zencodecs]: https://crates.io/crates/zencodecs
-[zenlayout]: https://crates.io/crates/zenlayout
-[zennode]: https://crates.io/crates/zennode
-[ImageResizer]: https://imageresizing.net
+[zenjpeg]: https://github.com/imazen/zenjpeg
+[zenpng]: https://github.com/imazen/zenpng
+[zenwebp]: https://github.com/imazen/zenwebp
+[zengif]: https://github.com/imazen/zengif
+[zenavif]: https://github.com/imazen/zenavif
+[zenjxl]: https://github.com/imazen/zenjxl
+[zenbitmaps]: https://github.com/imazen/zenbitmaps
+[heic]: https://github.com/imazen/heic
+[zentiff]: https://github.com/imazen/zentiff
+[zenpdf]: https://github.com/imazen/zenpdf
+[zensvg]: https://github.com/imazen/zenextras
+[zenjp2]: https://github.com/imazen/zenextras
+[zenraw]: https://github.com/imazen/zenraw
+[ultrahdr]: https://github.com/imazen/ultrahdr
+[zenjxl-decoder]: https://github.com/imazen/zenjxl-decoder
+[jxl-encoder]: https://github.com/imazen/jxl-encoder
+[zenrav1e]: https://github.com/imazen/zenrav1e
+[rav1d-safe]: https://github.com/imazen/rav1d-safe
+[zenavif-parse]: https://github.com/imazen/zenavif-parse
+[zenavif-serialize]: https://github.com/imazen/zenavif-serialize
+[zenflate]: https://github.com/imazen/zenflate
+[zenzop]: https://github.com/imazen/zenzop
+[zenzstd]: https://github.com/imazen/zenzstd
+[zenresize]: https://github.com/imazen/zenresize
+[zenquant]: https://github.com/imazen/zenquant
+[zenblend]: https://github.com/imazen/zenblend
+[zenfilters]: https://github.com/imazen/zenfilters
+[zensally]: https://github.com/imazen/zensally
+[zentone]: https://github.com/imazen/zentone
+[zenpixels]: https://github.com/imazen/zenpixels
+[zenpixels-convert]: https://github.com/imazen/zenpixels
+[linear-srgb]: https://github.com/imazen/linear-srgb
+[garb]: https://github.com/imazen/garb
+[zenpipe]: https://github.com/imazen/zenpipe
+[zencodec]: https://github.com/imazen/zencodec
+[zencodecs]: https://github.com/imazen/zencodecs
+[zenlayout]: https://github.com/imazen/zenlayout
+[zennode]: https://github.com/imazen/zennode
+[zenwasm]: https://github.com/imazen/zenwasm
+[zentract]: https://github.com/imazen/zentract
+[zensim]: https://github.com/imazen/zensim
+[fast-ssim2]: https://github.com/imazen/fast-ssim2
+[butteraugli]: https://github.com/imazen/butteraugli
+[zenmetrics]: https://github.com/imazen/zenmetrics
+[resamplescope-rs]: https://github.com/imazen/resamplescope-rs
+[zenanalyze]: https://github.com/imazen/zenanalyze
+[zenpredict]: https://github.com/imazen/zenanalyze
+[zenpicker]: https://github.com/imazen/zenanalyze
+[zenbench]: https://github.com/imazen/zenbench
+[archmage]: https://github.com/imazen/archmage
+[magetypes]: https://github.com/imazen/archmage
+[enough]: https://github.com/imazen/enough
+[whereat]: https://github.com/lilith/whereat
 [Imageflow]: https://github.com/imazen/imageflow
-[imageflow-dotnet]: https://www.nuget.org/packages/Imageflow.AllPlatforms
-[imageflow-node]: https://www.npmjs.com/package/@imazen/imageflow-node
-[imageflow-go]: https://github.com/imazen/imageflow-go
 [Imageflow Server]: https://github.com/imazen/imageflow-dotnet-server
-[archmage]: https://crates.io/crates/archmage
-[magetypes]: https://crates.io/crates/magetypes
-[enough]: https://crates.io/crates/enough
-[whereat]: https://crates.io/crates/whereat
-[zenbench]: https://crates.io/crates/zenbench
-
-## License
-
-MIT/Apache-2.0 (standard Rust dual-license)
-
-## Links
-
-- GitHub: https://github.com/imazen/cargo-copter
-- Rust API Evolution RFC: https://github.com/rust-lang/rfcs/blob/master/text/1105-api-evolution.md
-- Inspired by: [cargo-crusader](https://github.com/rust-lang/cargo-crusader)
-
-
-# AI
-
-This was made with Claude Code and around 300 prompts to keep it on track. It wasn't a net savings in time vs. writing it myself, but at least I could do it from my phone. 
-You can probably tell that it needs a lot of refactoring and improved test coverage. However, this is the kind of tool that doesn't need to be perfect, it just needs to be good enough to be useful. It's not a library.
+[ImageResizer]: https://github.com/imazen/resizer
+[imageflow-dotnet]: https://github.com/imazen/imageflow-dotnet
+[imageflow-node]: https://github.com/imazen/imageflow-node
+[imageflow-go]: https://github.com/imazen/imageflow-go
