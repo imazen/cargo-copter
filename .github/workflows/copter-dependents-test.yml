@@ -29,10 +29,10 @@ jobs:
   test-dependents:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Rust
-        uses: dtolnay/rust-action@stable
+        uses: dtolnay/rust-toolchain@stable
 
       - name: Install cargo-binstall
         uses: cargo-bins/cargo-binstall@main
@@ -69,7 +69,7 @@ jobs:
             $FLAGS
 
       - name: Upload report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: copter-report
