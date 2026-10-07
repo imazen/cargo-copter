@@ -9,7 +9,11 @@ All notable changes to cargo-copter are documented here. This project adheres to
 
 None.
 
+### Changed
+- Dependencies: `dirs` 7; floors raised to the tested versions (`clap` 4.6.7, `toml` 1.1.6, `ureq` 3.4.2, ...) (ba009e4).
+
 ### Fixed
+- The `copter-dependents-test` and `rgb-compat-test` workflows referenced a nonexistent action (`dtolnay/rust-action`) and failed at their first step; they now use `dtolnay/rust-toolchain` (320ef36).
 
 - Automatic `latest` and `latest-preview` selection excludes yanked releases; explicit version requests remain available (d6b1566).
 - Forced overrides retain workspace features and default-feature settings, including renamed and target-specific dependency entries (36eda128).
