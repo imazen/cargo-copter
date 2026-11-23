@@ -79,9 +79,9 @@ pub fn resolve_version_keyword(
 pub fn resolve_latest_version(crate_name: &str, include_prerelease: bool) -> Result<String, String> {
     debug!("Resolving latest version for {} (prerelease={})", crate_name, include_prerelease);
 
-    let krate = api::get_client().get_crate(crate_name).map_err(|e| format!("Failed to fetch crate info: {}", e))?;
+    let versions = api::get_crate_all_versions(crate_name)?;
 
-    select_latest_version(krate.versions.iter().map(|r| (r.num.as_str(), r.yanked)), include_prerelease)
+    select_latest_version(versions.iter().map(|r| (r.version.as_str(), r.yanked)), include_prerelease)
 }
 
 fn select_latest_version<'a>(

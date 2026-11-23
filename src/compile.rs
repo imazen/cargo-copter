@@ -1,7 +1,6 @@
 use crate::error_extract::{Diagnostic, extract_crates_needing_patch, has_multiple_version_conflict, parse_cargo_json};
 use crate::metadata;
 use fs2::FileExt;
-use lazy_static::lazy_static;
 use log::{debug, warn};
 use std::env;
 use std::fs::{self, OpenOptions};
@@ -16,12 +15,10 @@ const LOG_SEPARATOR_LENGTH: usize = 100;
 const MAX_METADATA_LOG_LINES: usize = 100;
 
 // Failure log file path
-lazy_static! {
-    static ref FAILURE_LOG: Mutex<Option<PathBuf>> = Mutex::new(None);
-    static ref BUILD_FAILURE_LOG: Mutex<Option<PathBuf>> = Mutex::new(None);
-    // Track last error signature for deduplication
-    static ref LAST_ERROR_SIGNATURE: Mutex<Option<String>> = Mutex::new(None);
-}
+static FAILURE_LOG: Mutex<Option<PathBuf>> = Mutex::new(None);
+static BUILD_FAILURE_LOG: Mutex<Option<PathBuf>> = Mutex::new(None);
+// Track last error signature for deduplication
+static LAST_ERROR_SIGNATURE: Mutex<Option<String>> = Mutex::new(None);
 
 /// Initialize the failure log file
 pub fn init_failure_log(log_path: PathBuf) {

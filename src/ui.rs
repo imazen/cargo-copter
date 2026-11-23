@@ -4,7 +4,6 @@
 /// - Thread-safe console output
 /// - Colored terminal text
 /// - Status message formatting
-use lazy_static::lazy_static;
 use std::io::Write;
 use std::sync::Mutex;
 
@@ -14,9 +13,7 @@ fn status_lock<F>(f: F)
 where
     F: FnOnce(),
 {
-    lazy_static! {
-        static ref LOCK: Mutex<()> = Mutex::new(());
-    }
+    static LOCK: Mutex<()> = Mutex::new(());
     let _guard = LOCK.lock();
     f();
 }
