@@ -10,16 +10,16 @@ All notable changes to cargo-copter are documented here. This project adheres to
 None.
 
 ### Changed
-- Dependencies: `dirs` 7; floors raised to the tested versions (`clap` 4.6.7, `toml` 1.1.6, `ureq` 3.4.2, ...) (ba009e4).
+- Dependencies: `dirs` 7; floors raised to the tested versions (`clap` 4.6.7, `toml` 1.1.6, `ureq` 3.4.2, ...) (5ef5b1f).
 
 ### Fixed
-- The `copter-dependents-test` and `rgb-compat-test` workflows referenced a nonexistent action (`dtolnay/rust-action`) and failed at their first step; they now use `dtolnay/rust-toolchain` (320ef36).
+- The `copter-dependents-test` and `rgb-compat-test` workflows referenced a nonexistent action (`dtolnay/rust-action`) and failed at their first step; they now use `dtolnay/rust-toolchain` (09c1ad1).
 
-- Automatic `latest` and `latest-preview` selection excludes yanked releases; explicit version requests remain available (d6b1566).
-- Forced overrides retain workspace features and default-feature settings, including renamed and target-specific dependency entries (36eda128).
-- Restore local manifests and workspace lockfiles after successful and failed audits; stale `Cargo.toml.original.txt` files no longer overwrite local edits (36eda128).
-- Verify resolved versions against the tested workspace member with the build's patch configuration, before restoring files (36eda128).
-- Baseline/WIP CLI regression testing now requires a passing baseline and a real WIP compilation failure, using an edition-compatible fixture MSRV (27203a5).
+- Automatic `latest` and `latest-preview` selection excludes yanked releases; explicit version requests remain available (19de9cf).
+- Forced overrides retain workspace features and default-feature settings, including renamed and target-specific dependency entries (af98ceba).
+- Restore local manifests and workspace lockfiles after successful and failed audits; stale `Cargo.toml.original.txt` files no longer overwrite local edits (af98ceba).
+- Verify resolved versions against the tested workspace member with the build's patch configuration, before restoring files (af98ceba).
+- Baseline/WIP CLI regression testing now requires a passing baseline and a real WIP compilation failure, using an edition-compatible fixture MSRV (c6d9356).
 
 ### Added
 
@@ -55,14 +55,14 @@ None.
   both would have turned the currently-green CI red on the next run.
 
 ### Fixed
-- Skip inapplicable reverse-deps/versions instead of aborting the run: a reverse-dep with no resolvable published version (yanked, unpublished, or path-only), and a historical dependent version that predates the dependency on the base crate, are now logged and skipped (dc9b2b4).
-- Unify transitive workspace-sibling path-deps when testing a local WIP (`--path`), avoiding "multiple versions of crate X" (E0308) when a dependent also pulls in those siblings — `--config patch.crates-io.<sibling>.path=` is applied at the build root for the base crate and every local sibling (ceaad2a).
+- Skip inapplicable reverse-deps/versions instead of aborting the run: a reverse-dep with no resolvable published version (yanked, unpublished, or path-only), and a historical dependent version that predates the dependency on the base crate, are now logged and skipped (0eb6f29).
+- Unify transitive workspace-sibling path-deps when testing a local WIP (`--path`), avoiding "multiple versions of crate X" (E0308) when a dependent also pulls in those siblings — `--config patch.crates-io.<sibling>.path=` is applied at the build root for the base crate and every local sibling (eb04f2b).
 
 ### Changed
 - README overhaul: trimmed badge row for a CLI (CI / crates.io / license), reconciled CLI options and report paths against source, documented the workspace-sibling unification and skip-inapplicable behavior, and split the crates.io README into a generated `README.crates.md` (`readme = "README.crates.md"`; no badges, absolute links).
-- Documented the local-WIP recipe and the "default discovery needs your crate published" precondition; reconciled output-path/default-N contradictions (#14, a65a683).
-- Trimmed non-user-facing files (dev docs, CI config) from the published package (01cd0a4).
-- README badges switched to `flat-square` style; fixed a rustdoc footnote link (3c449a8, a00de30).
+- Documented the local-WIP recipe and the "default discovery needs your crate published" precondition; reconciled output-path/default-N contradictions (#14, a393023).
+- Trimmed non-user-facing files (dev docs, CI config) from the published package (5d718b1).
+- README badges switched to `flat-square` style; fixed a rustdoc footnote link (6cfaae9, 8a343a1).
 - Added this CHANGELOG.
 
 ### Dependencies
@@ -71,14 +71,14 @@ None.
 ## [0.3.0] - 2026-03-24
 
 ### Added
-- `--top-versions <Q>`: breadth-first dependent selection plus popularity-ranked depth testing (24626ef).
-- `--dependent-glob` and `--dependent-dir` for discovering local dependents (4b8c820).
-- Failure-categorization engine that classifies baseline failures by root cause (yanked deps, system libs, build.rs, nightly, version conflicts, platform-specific) (0cb8985, 0d34ea5).
-- Debug invariant assertions ported from the refactor branch (9fef5ce).
+- `--top-versions <Q>`: breadth-first dependent selection plus popularity-ranked depth testing (98fca41).
+- `--dependent-glob` and `--dependent-dir` for discovering local dependents (e4bfa37).
+- Failure-categorization engine that classifies baseline failures by root cause (yanked deps, system libs, build.rs, nightly, version conflicts, platform-specific) (5e14600, 709f9dd).
+- Debug invariant assertions ported from the refactor branch (4a66b5f).
 
 ### Fixed
-- Distinguish check failures from test failures in summary reporting (c71d44c).
-- Avoid a double summary in simple mode; integrate categorization into output (262e5e5).
+- Distinguish check failures from test failures in summary reporting (2be8284).
+- Avoid a double summary in simple mode; integrate categorization into output (3087a06).
 
 ## [0.2.7] - 2026-02-02
 
