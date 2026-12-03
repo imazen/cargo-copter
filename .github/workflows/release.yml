@@ -112,7 +112,7 @@ jobs:
 
       - name: Build release binary (cross)
         if: matrix.cross == true
-        uses: houseabsolute/actions-rust-cross@v1.0.5
+        uses: houseabsolute/actions-rust-cross@v1.0.8
         with:
           command: build
           target: ${{ matrix.target }}
