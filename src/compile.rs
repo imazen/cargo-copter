@@ -7,7 +7,7 @@ use std::fs::{self, OpenOptions};
 use std::io::{BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 // Constants for formatting and limits
@@ -22,16 +22,14 @@ static LAST_ERROR_SIGNATURE: Mutex<Option<String>> = Mutex::new(None);
 
 /// Initialize the failure log file
 pub fn init_failure_log(log_path: PathBuf) {
-    let mut log = FAILURE_LOG.lock().unwrap();
-    *log = Some(log_path.clone());
-
-    // Also initialize build-only log
     let build_log_path = log_path.with_file_name("copter-build-failures.log");
-    let mut build_log = BUILD_FAILURE_LOG.lock().unwrap();
+    let mut log = FAILURE_LOG.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut build_log = BUILD_FAILURE_LOG.lock().unwrap_or_else(PoisonError::into_inner);
+    *log = Some(log_path);
     *build_log = Some(build_log_path);
 
     // Clear the error signature when initializing
-    let mut sig = LAST_ERROR_SIGNATURE.lock().unwrap();
+    let mut sig = LAST_ERROR_SIGNATURE.lock().unwrap_or_else(PoisonError::into_inner);
     *sig = None;
 }
 
@@ -74,8 +72,8 @@ pub fn log_failure_with_diagnostics(
     diagnostics: &[Diagnostic],
 ) {
     let (log_path, build_log_path) = {
-        let log = FAILURE_LOG.lock().unwrap();
-        let build_log = BUILD_FAILURE_LOG.lock().unwrap();
+        let log = FAILURE_LOG.lock().unwrap_or_else(PoisonError::into_inner);
+        let build_log = BUILD_FAILURE_LOG.lock().unwrap_or_else(PoisonError::into_inner);
         match (&*log, &*build_log) {
             (Some(path), Some(build_path)) => (path.clone(), Some(build_path.clone())),
             (Some(path), None) => (path.clone(), None),
@@ -93,7 +91,7 @@ pub fn log_failure_with_diagnostics(
 
     // Check if this error matches the previous one
     let is_duplicate = {
-        let mut last_sig = LAST_ERROR_SIGNATURE.lock().unwrap();
+        let mut last_sig = LAST_ERROR_SIGNATURE.lock().unwrap_or_else(PoisonError::into_inner);
         let duplicate = last_sig.as_ref().map(|s| s == &current_signature).unwrap_or(false);
         *last_sig = Some(current_signature);
         duplicate
@@ -1620,7 +1618,7 @@ fn extract_all_crate_versions(
         }
 
         // Log to failure log file if initialized
-        if let Some(ref log_path) = *FAILURE_LOG.lock().unwrap()
+        if let Some(ref log_path) = *FAILURE_LOG.lock().unwrap_or_else(PoisonError::into_inner)
             && let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(log_path)
         {
             let _ = writeln!(file, "\n=== Multi-version detection for '{}' ===", crate_name);

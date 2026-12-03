@@ -5,7 +5,7 @@
 /// - Colored terminal text
 /// - Status message formatting
 use std::io::Write;
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 /// Execute a function with exclusive access to console output
 /// Prevents interleaved output from multiple threads
@@ -14,7 +14,7 @@ where
     F: FnOnce(),
 {
     static LOCK: Mutex<()> = Mutex::new(());
-    let _guard = LOCK.lock();
+    let _guard = LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     f();
 }
 
