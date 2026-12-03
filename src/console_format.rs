@@ -16,7 +16,7 @@
 /// - Files
 /// - Any combination via `TableWriter`
 use std::io::{self, Write};
-use std::sync::OnceLock;
+use std::sync::{OnceLock, PoisonError, RwLock};
 use term::color::Color;
 use terminal_size::{Width, terminal_size};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
@@ -340,41 +340,31 @@ impl TableWidths {
 /// Get terminal width or default to DEFAULT_TERMINAL_WIDTH
 fn get_terminal_width() -> usize {
     // Check if width override is set
-    if let Ok(guard) = OVERRIDE_WIDTH.read()
-        && let Some(width) = *guard
-    {
+    if let Some(width) = *OVERRIDE_WIDTH.read().unwrap_or_else(PoisonError::into_inner) {
         return width;
     }
 
     if let Some((Width(w), _)) = terminal_size() { w as usize } else { DEFAULT_TERMINAL_WIDTH }
 }
 
-// Table widths - initialized once with actual version data (production), or resettable (tests)
+// Default table widths and their overrides.
 static WIDTHS: OnceLock<TableWidths> = OnceLock::new();
-static OVERRIDE_WIDTH: std::sync::RwLock<Option<usize>> = std::sync::RwLock::new(None);
-static OVERRIDE_WIDTHS: std::sync::RwLock<Option<TableWidths>> = std::sync::RwLock::new(None);
+static OVERRIDE_WIDTH: RwLock<Option<usize>> = RwLock::new(None);
+static OVERRIDE_WIDTHS: RwLock<Option<TableWidths>> = RwLock::new(None);
 
 /// Set console width override (for testing or CLI --console-width)
 pub fn set_console_width(width: usize) {
-    if let Ok(mut w) = OVERRIDE_WIDTH.write() {
-        *w = Some(width);
-    }
+    *OVERRIDE_WIDTH.write().unwrap_or_else(PoisonError::into_inner) = Some(width);
     // Also clear any cached widths so they get recalculated
-    if let Ok(mut w) = OVERRIDE_WIDTHS.write() {
-        *w = None;
-    }
+    *OVERRIDE_WIDTHS.write().unwrap_or_else(PoisonError::into_inner) = None;
 }
 
 /// Clear console width override (for testing)
 #[cfg(test)]
 #[allow(dead_code)]
 pub fn clear_console_width() {
-    if let Ok(mut w) = OVERRIDE_WIDTH.write() {
-        *w = None;
-    }
-    if let Ok(mut w) = OVERRIDE_WIDTHS.write() {
-        *w = None;
-    }
+    *OVERRIDE_WIDTH.write().unwrap_or_else(PoisonError::into_inner) = None;
+    *OVERRIDE_WIDTHS.write().unwrap_or_else(PoisonError::into_inner) = None;
 }
 
 /// Initialize table widths based on versions being tested
@@ -382,22 +372,13 @@ pub fn init_table_widths(versions: &[String], display_version: &str, force_versi
     let offered_width = TableWidths::calculate_offered_width(versions, display_version, force_versions);
     let widths = TableWidths::new_with_offered(get_terminal_width(), Some(offered_width));
 
-    // For tests: use the resettable override
-    if let Ok(mut w) = OVERRIDE_WIDTHS.write() {
-        *w = Some(widths);
-        return;
-    }
-
-    // For production: use the OnceLock (first initialization wins)
-    let _ = WIDTHS.set(widths);
+    *OVERRIDE_WIDTHS.write().unwrap_or_else(PoisonError::into_inner) = Some(widths);
 }
 
 /// Get table widths (with fallback to defaults if not initialized)
 pub fn get_widths() -> TableWidths {
     // Check override first (for tests or when width is dynamically set)
-    if let Ok(guard) = OVERRIDE_WIDTHS.read()
-        && let Some(widths) = *guard
-    {
+    if let Some(widths) = *OVERRIDE_WIDTHS.read().unwrap_or_else(PoisonError::into_inner) {
         return widths;
     }
 
