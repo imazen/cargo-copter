@@ -1,5 +1,7 @@
 # Changelog
 
+[![commits since latest release](https://img.shields.io/github/commits-since/imazen/cargo-copter/latest?style=flat-square)](https://github.com/imazen/cargo-copter/releases)
+
 All notable changes to cargo-copter are documented here. This project adheres to
 [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 
